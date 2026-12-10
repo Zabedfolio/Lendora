@@ -1,3 +1,7 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   Camera,
   Wrench,
@@ -7,84 +11,118 @@ import {
   PartyPopper,
   Shirt,
   Video,
-  ArrowRight
-} from 'lucide-react'
+  ArrowRight,
+  Package
+} from 'lucide-react';
+import { itemService } from '../../services/itemService';
+
+const STATIC_CATEGORIES = [
+  {
+    id: 'cameras',
+    slug: 'cameras',
+    name: 'Cameras & Cinema Gear',
+    desc: 'Cinema rigs, prime lenses, gimbals, lighting kits',
+    count: '1,420+ items',
+    startingPrice: 'From $35/day',
+    icon: Camera
+  },
+  {
+    id: 'drones',
+    slug: 'drones',
+    name: 'Drones & Action Cams',
+    desc: 'DJI Mavic 3 Pro, FPV drones, GoPro 12, 360 cams',
+    count: '680+ items',
+    startingPrice: 'From $40/day',
+    icon: Video
+  },
+  {
+    id: 'tools',
+    slug: 'tools',
+    name: 'Power Tools & DIY',
+    desc: 'Cordless saws, rotary hammers, tile cutters, drills',
+    count: '1,890+ items',
+    startingPrice: 'From $15/day',
+    icon: Wrench
+  },
+  {
+    id: 'audio',
+    slug: 'audio',
+    name: 'Audio & DJ Equipment',
+    desc: 'Pioneer DJ consoles, PA speakers, wireless mics',
+    count: '760+ items',
+    startingPrice: 'From $50/day',
+    icon: Music
+  },
+  {
+    id: 'outdoors',
+    slug: 'outdoors',
+    name: 'Outdoors & Camping',
+    desc: 'Rooftop tents, backpacking kits, portable power',
+    count: '1,120+ items',
+    startingPrice: 'From $20/day',
+    icon: Tent
+  },
+  {
+    id: 'events',
+    slug: 'party-events',
+    name: 'Party & Events',
+    desc: 'Laser projectors, smoke machines, banquet chairs',
+    count: '930+ items',
+    startingPrice: 'From $30/day',
+    icon: PartyPopper
+  },
+  {
+    id: 'electronics',
+    slug: 'electronics',
+    name: 'Electronics & VR',
+    desc: 'Meta Quest 3, 4K laser projectors, gaming consoles',
+    count: '840+ items',
+    startingPrice: 'From $25/day',
+    icon: Tv
+  },
+  {
+    id: 'fashion',
+    slug: 'fashion',
+    name: 'Designer Wear & Luxury',
+    desc: 'Designer suits, gala dresses, luxury accessories',
+    count: '510+ items',
+    startingPrice: 'From $45/day',
+    icon: Shirt
+  }
+];
+
+const STATIC_BY_SLUG = Object.fromEntries(STATIC_CATEGORIES.map((c) => [c.slug, c]));
 
 export default function CategoriesShowcase() {
-  const categories = [
-    {
-      id: 'cameras',
-      slug: 'cameras',
-      name: 'Cameras & Cinema Gear',
-      desc: 'Cinema rigs, prime lenses, gimbals, lighting kits',
-      count: '1,420+ items',
-      startingPrice: 'From $35/day',
-      icon: Camera
-    },
-    {
-      id: 'drones',
-      slug: 'drones',
-      name: 'Drones & Action Cams',
-      desc: 'DJI Mavic 3 Pro, FPV drones, GoPro 12, 360 cams',
-      count: '680+ items',
-      startingPrice: 'From $40/day',
-      icon: Video
-    },
-    {
-      id: 'tools',
-      slug: 'tools',
-      name: 'Power Tools & DIY',
-      desc: 'Cordless saws, rotary hammers, tile cutters, drills',
-      count: '1,890+ items',
-      startingPrice: 'From $15/day',
-      icon: Wrench
-    },
-    {
-      id: 'audio',
-      slug: 'audio',
-      name: 'Audio & DJ Equipment',
-      desc: 'Pioneer DJ consoles, PA speakers, wireless mics',
-      count: '760+ items',
-      startingPrice: 'From $50/day',
-      icon: Music
-    },
-    {
-      id: 'outdoors',
-      slug: 'outdoors',
-      name: 'Outdoors & Camping',
-      desc: 'Rooftop tents, backpacking kits, portable power',
-      count: '1,120+ items',
-      startingPrice: 'From $20/day',
-      icon: Tent
-    },
-    {
-      id: 'events',
-      slug: 'party-events',
-      name: 'Party & Events',
-      desc: 'Laser projectors, smoke machines, banquet chairs',
-      count: '930+ items',
-      startingPrice: 'From $30/day',
-      icon: PartyPopper
-    },
-    {
-      id: 'electronics',
-      slug: 'electronics',
-      name: 'Electronics & VR',
-      desc: 'Meta Quest 3, 4K laser projectors, gaming consoles',
-      count: '840+ items',
-      startingPrice: 'From $25/day',
-      icon: Tv
-    },
-    {
-      id: 'fashion',
-      slug: 'fashion',
-      name: 'Designer Wear & Luxury',
-      desc: 'Designer suits, gala dresses, luxury accessories',
-      count: '510+ items',
-      startingPrice: 'From $45/day',
-      icon: Shirt
-    }
-  ]
+  const [categories, setCategories] = useState(STATIC_CATEGORIES);
+
+  useEffect(() => {
+    let mounted = true;
+    itemService
+      .getCategories()
+      .then((live) => {
+        if (!mounted || !Array.isArray(live) || live.length === 0) return;
+        const merged = live.map((cat) => {
+          const fallback = STATIC_BY_SLUG[cat.slug] || {};
+          const countNum = Number(cat.itemCount ?? 0);
+          return {
+            id: cat.id ?? cat.slug,
+            slug: cat.slug,
+            name: cat.name,
+            desc: fallback.desc || `Explore verified ${cat.name.toLowerCase()} listings nearby`,
+            count: `${countNum} ${countNum === 1 ? 'item' : 'items'}`,
+            startingPrice: fallback.startingPrice || 'Browse listings',
+            icon: fallback.icon || Package,
+          };
+        });
+        setCategories(merged);
+      })
+      .catch(() => {});
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   return (
     <section id="categories" className="py-20 lg:py-28 bg-[#FAFCF8] relative overflow-hidden border-t border-slate-100">
@@ -104,13 +142,13 @@ export default function CategoriesShowcase() {
             </p>
           </div>
 
-          <a
-            href="/items"
+          <Link
+            href="/browse"
             className="inline-flex items-center gap-2 text-sm font-bold text-[#4D8000] hover:text-[#3B6600] group self-start md:self-auto shrink-0 transition-colors"
           >
-            <span>View All 8 Categories</span>
+            <span>View All {categories.length} Categories</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-          </a>
+          </Link>
         </div>
 
         {/* 8 Category Grid Cards */}
@@ -118,9 +156,9 @@ export default function CategoriesShowcase() {
           {categories.map((cat) => {
             const Icon = cat.icon
             return (
-              <a
+              <Link
                 key={cat.id}
-                href={`/items?category=${cat.slug}`}
+                href={`/browse?category=${cat.slug}`}
                 className="group bg-white rounded-2xl p-6 border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.04)] hover:shadow-[0_14px_30px_-6px_rgba(15,23,42,0.08),0_0_20px_rgba(125,207,0,0.14)] hover:border-[#7DCF00]/50 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
               >
                 <div>
@@ -153,7 +191,7 @@ export default function CategoriesShowcase() {
                     <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
                   </span>
                 </div>
-              </a>
+              </Link>
             )
           })}
         </div>
