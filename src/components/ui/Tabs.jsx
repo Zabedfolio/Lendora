@@ -1,3 +1,5 @@
+'use client';
+
 export default function Tabs({ tabs, activeTab, onChange }) {
   return (
     <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl max-w-full w-fit overflow-x-auto">

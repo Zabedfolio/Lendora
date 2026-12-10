@@ -1,5 +1,7 @@
+'use client';
+
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import { Heart, MapPin, Star } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { formatCurrency, resolveImageUrl } from '../../utils/formatters';
@@ -39,7 +41,7 @@ export default function ItemCard({ item, isSaved = false, onToggleSave }) {
   };
   return (
     <Link
-      to={`/items/${item.id}`}
+      href={`/items/${item.id}`}
       className="group bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-2xs hover:shadow-md hover:border-[#7DCF00]/60 transition-all duration-200 flex flex-col"
     >
       <div className="relative aspect-[4/3] bg-slate-100 overflow-hidden">
