@@ -88,7 +88,7 @@ export default function ItemDetailPage() {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-24 lg:pb-8">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Left: Gallery + Details + Reviews */}
         <div className="lg:col-span-2 space-y-6">
@@ -195,7 +195,7 @@ export default function ItemDetailPage() {
         </div>
 
         {/* Right: Booking Widget */}
-        <aside id="booking-widget" className="bg-white rounded-2xl border border-slate-200 p-6 h-fit sticky top-24 shadow-xs space-y-5">
+        <aside id="booking-widget" className="bg-white rounded-2xl border border-slate-200 p-6 h-fit lg:sticky lg:top-24 shadow-xs space-y-5">
           <div className="flex items-baseline justify-between border-b border-slate-100 pb-4">
             <div>
               <span className="text-2xl font-extrabold text-slate-950">
@@ -260,6 +260,29 @@ export default function ItemDetailPage() {
           </div>
         </section>
       )}
+
+      {/* Sticky Mobile / Tablet Bottom Booking Bar */}
+      <div className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 flex items-center justify-between gap-4 shadow-[0_-4px_20px_rgba(15,23,42,0.08)]">
+        <div>
+          <span className="text-lg font-extrabold text-slate-950">{formatCurrency(item.pricePerDay)}</span>
+          <span className="text-xs text-slate-500"> / day</span>
+        </div>
+        {isOwner ? (
+          <Button size="sm" variant="secondary" onClick={() => navigate(`/listings/${item.id}/edit`)}>
+            Edit Listing
+          </Button>
+        ) : (
+          <Button
+            size="md"
+            onClick={() => {
+              if (startDate && endDate) handleBookNow();
+              else document.getElementById('booking-widget')?.scrollIntoView({ behavior: 'smooth' });
+            }}
+          >
+            {startDate && endDate ? 'Request to Book' : 'Select Dates'}
+          </Button>
+        )}
+      </div>
     </div>
   );
 }
