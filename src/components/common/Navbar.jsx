@@ -62,6 +62,9 @@ export default function Navbar() {
                   <Link to="/my-listings" className="hover:text-slate-900 transition-colors whitespace-nowrap">
                     My Listings
                   </Link>
+                  <Link to="/saved" className="hover:text-slate-900 transition-colors whitespace-nowrap">
+                    Saved
+                  </Link>
                   {(user?.role === 'lister' || user?.role === 'admin') && (
                     <Link to="/lister/dashboard" className="hover:text-slate-900 transition-colors whitespace-nowrap">
                       Lister Stats
@@ -184,6 +187,9 @@ export default function Navbar() {
               </Link>
               <Link to="/my-listings" className="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700">
                 My Listings
+              </Link>
+              <Link to="/saved" className="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700">
+                Saved
               </Link>
               {(user?.role === 'lister' || user?.role === 'admin') && (
                 <Link to="/lister/dashboard" className="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700">
