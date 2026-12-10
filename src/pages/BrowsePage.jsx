@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { itemService } from '../services/itemService';
+import { savedService } from '../services/savedService';
+import { useAuth } from '../hooks/useAuth';
 import { useDebounce } from '../hooks/useDebounce';
 import ItemCard from '../components/listings/ItemCard';
 import Skeleton from '../components/ui/Skeleton';
@@ -9,9 +11,11 @@ import EmptyState from '../components/ui/EmptyState';
 import Button from '../components/ui/Button';
 
 export default function BrowsePage() {
+  const { isAuthenticated } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [categories, setCategories] = useState([]);
   const [items, setItems] = useState([]);
+  const [savedIds, setSavedIds] = useState(new Set());
   const [meta, setMeta] = useState({ page: 1, totalPages: 1, total: 0 });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -35,6 +39,17 @@ export default function BrowsePage() {
   useEffect(() => {
     itemService.getCategories().then(setCategories).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setSavedIds(new Set());
+      return;
+    }
+    savedService
+      .getSaved()
+      .then((rows) => setSavedIds(new Set((rows || []).map((r) => r.id))))
+      .catch(() => {});
+  }, [isAuthenticated]);
 
   useEffect(() => {
     let active = true;
@@ -281,7 +296,19 @@ export default function BrowsePage() {
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
                 {items.map((item) => (
-                  <ItemCard key={item.id} item={item} />
+                  <ItemCard
+                    key={item.id}
+                    item={item}
+                    isSaved={savedIds.has(item.id)}
+                    onToggleSave={(id, saved) => {
+                      setSavedIds((prev) => {
+                        const next = new Set(prev);
+                        if (saved) next.add(id);
+                        else next.delete(id);
+                        return next;
+                      });
+                    }}
+                  />
                 ))}
               </div>
 

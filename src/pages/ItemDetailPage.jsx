@@ -9,6 +9,8 @@ import { PageLoader } from '../components/ui/Spinner';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import RatingStars from '../components/booking/RatingStars';
+import AvailabilityCalendar from '../components/booking/AvailabilityCalendar';
+import ItemCard from '../components/listings/ItemCard';
 
 export default function ItemDetailPage() {
   const { id } = useParams();
@@ -18,10 +20,10 @@ export default function ItemDetailPage() {
   const [item, setItem] = useState(null);
   const [availability, setAvailability] = useState({ bookedRanges: [], blockedRanges: [] });
   const [reviews, setReviews] = useState([]);
+  const [similarItems, setSimilarItems] = useState([]);
   const [activeImage, setActiveImage] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  const today = new Date().toISOString().slice(0, 10);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
 
@@ -32,12 +34,14 @@ export default function ItemDetailPage() {
       itemService.getItem(id),
       itemService.getAvailability(id),
       itemService.getReviews(id, { limit: 10 }),
+      itemService.getSimilarItems(id).catch(() => []),
     ])
-      .then(([itemData, availData, revRes]) => {
+      .then(([itemData, availData, revRes, similarData]) => {
         if (!mounted) return;
         setItem(itemData);
         setAvailability(availData);
         setReviews(revRes.data || []);
+        setSimilarItems(similarData || []);
       })
       .catch(() => {
         if (mounted) toast.error('Item not found');
@@ -204,28 +208,16 @@ export default function ItemDetailPage() {
             </span>
           </div>
 
-          <div className="space-y-3">
-            <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">Start Date</label>
-              <input
-                type="date"
-                min={today}
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-600 mb-1">End Date (Inclusive)</label>
-              <input
-                type="date"
-                min={startDate || today}
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl"
-              />
-            </div>
-          </div>
+          <AvailabilityCalendar
+            bookedRanges={availability.bookedRanges}
+            blockedRanges={availability.blockedRanges}
+            startDate={startDate}
+            endDate={endDate}
+            onChange={({ startDate: nextStart, endDate: nextEnd }) => {
+              setStartDate(nextStart);
+              setEndDate(nextEnd);
+            }}
+          />
 
           {pricing.days > 0 && (
             <div className="bg-slate-50 rounded-xl p-4 space-y-2 text-sm">
@@ -257,6 +249,17 @@ export default function ItemDetailPage() {
           )}
         </aside>
       </div>
+
+      {similarItems.length > 0 && (
+        <section className="mt-12 pt-8 border-t border-slate-200 space-y-6">
+          <h2 className="text-2xl font-extrabold text-slate-900">Similar Gear You May Like</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {similarItems.map((similar) => (
+              <ItemCard key={similar.id} item={similar} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* Sticky Mobile / Tablet Bottom Booking Bar */}
       <div className="fixed bottom-0 inset-x-0 z-40 lg:hidden bg-white/95 backdrop-blur-md border-t border-slate-200 px-4 py-3 flex items-center justify-between gap-4 shadow-[0_-4px_20px_rgba(15,23,42,0.08)]">

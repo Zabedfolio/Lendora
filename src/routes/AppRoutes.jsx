@@ -20,6 +20,7 @@ const ListerDashboardPage = lazy(() => import('../pages/ListerDashboardPage'));
 const AdminDashboardPage = lazy(() => import('../pages/AdminDashboardPage'));
 const ProfilePage = lazy(() => import('../pages/ProfilePage'));
 const NotificationsPage = lazy(() => import('../pages/NotificationsPage'));
+const SavedItemsPage = lazy(() => import('../pages/SavedItemsPage'));
 
 export default function AppRoutes() {
   return (
@@ -49,6 +50,7 @@ export default function AppRoutes() {
         <Route path="/listings/:id/edit" element={<ProtectedRoute><ListingFormPage /></ProtectedRoute>} />
         <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
         <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
+        <Route path="/saved" element={<ProtectedRoute><SavedItemsPage /></ProtectedRoute>} />
 
         {/* Role-gated */}
         <Route
