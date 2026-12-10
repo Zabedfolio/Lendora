@@ -25,6 +25,9 @@ export default function BrowsePage() {
   const [endDate, setEndDate] = useState(searchParams.get('endDate') || '');
   const [sort, setSort] = useState(searchParams.get('sort') || 'newest');
   const [page, setPage] = useState(Number(searchParams.get('page')) || 1);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const activeFilterCount = [category, location, minPrice, maxPrice, startDate && endDate].filter(Boolean).length;
 
   const debouncedQ = useDebounce(q, 350);
   const debouncedLocation = useDebounce(location, 350);
@@ -93,8 +96,8 @@ export default function BrowsePage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
-          <div className="relative flex-1 md:w-72">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5">
+          <div className="relative flex-1 min-w-[200px] md:w-72">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -104,9 +107,23 @@ export default function BrowsePage() {
                 setPage(1);
               }}
               placeholder="Search cameras, tools, drones..."
-              className="w-full pl-10 pr-4 py-2.5 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-[#7DCF00]"
+              className="w-full pl-10 pr-4 py-2.5 min-h-[44px] text-base sm:text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-[#7DCF00]"
             />
           </div>
+
+          <button
+            type="button"
+            onClick={() => setFiltersOpen((o) => !o)}
+            className="lg:hidden inline-flex items-center gap-1.5 px-3.5 py-2.5 min-h-[44px] text-sm font-semibold bg-white border border-slate-200 rounded-xl text-slate-800 hover:bg-slate-50 cursor-pointer"
+          >
+            <SlidersHorizontal className="w-4 h-4 text-[#6EB800]" />
+            <span>Filters</span>
+            {activeFilterCount > 0 && (
+              <span className="px-1.5 py-0.5 text-[10px] font-bold rounded-full bg-[#7DCF00] text-slate-950">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
 
           <select
             value={sort}
@@ -114,7 +131,7 @@ export default function BrowsePage() {
               setSort(e.target.value);
               setPage(1);
             }}
-            className="px-3.5 py-2.5 text-sm bg-white border border-slate-200 rounded-xl font-medium text-slate-700 focus:outline-none focus:border-[#7DCF00]"
+            className="px-3.5 py-2.5 min-h-[44px] text-base sm:text-sm bg-white border border-slate-200 rounded-xl font-medium text-slate-700 focus:outline-none focus:border-[#7DCF00]"
           >
             <option value="newest">Newest</option>
             <option value="price_asc">Price: Low to High</option>
@@ -125,8 +142,8 @@ export default function BrowsePage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        {/* Filter Sidebar */}
-        <aside className="bg-white rounded-2xl border border-slate-200 p-5 h-fit space-y-5">
+        {/* Filter Sidebar (collapsible on mobile/tablet, persistent on lg+) */}
+        <aside className={`${filtersOpen ? 'block' : 'hidden'} lg:block bg-white rounded-2xl border border-slate-200 p-5 h-fit space-y-5`}>
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-2 text-sm font-bold text-slate-900">
               <SlidersHorizontal className="w-4 h-4 text-[#6EB800]" />
