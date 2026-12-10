@@ -1,8 +1,42 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MapPin, Star } from 'lucide-react';
+import { Heart, MapPin, Star } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { formatCurrency, resolveImageUrl } from '../../utils/formatters';
+import { useAuth } from '../../hooks/useAuth';
+import { savedService } from '../../services/savedService';
 
-export default function ItemCard({ item }) {
+export default function ItemCard({ item, isSaved = false, onToggleSave }) {
+  const { isAuthenticated } = useAuth();
+  const [saved, setSaved] = useState(isSaved);
+  const [toggling, setToggling] = useState(false);
+
+  useEffect(() => {
+    setSaved(isSaved);
+  }, [isSaved]);
+
+  const handleSaveClick = async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (!isAuthenticated) {
+      toast.error('Sign in to save items');
+      return;
+    }
+
+    if (toggling) return;
+    setToggling(true);
+    try {
+      const res = await savedService.toggleSave(item.id);
+      setSaved(res.saved);
+      toast.success(res.saved ? 'Saved to wishlist' : 'Removed from saved');
+      onToggleSave?.(item.id, res.saved);
+    } catch {
+      toast.error('Could not update saved item');
+    } finally {
+      setToggling(false);
+    }
+  };
   return (
     <Link
       to={`/items/${item.id}`}
@@ -20,6 +54,19 @@ export default function ItemCard({ item }) {
             {item.categoryName}
           </span>
         )}
+        <button
+          type="button"
+          onClick={handleSaveClick}
+          disabled={toggling}
+          aria-label={saved ? 'Remove from saved' : 'Save item'}
+          className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/95 hover:bg-white shadow-xs flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
+        >
+          <Heart
+            className={`w-4 h-4 transition-colors ${
+              saved ? 'fill-rose-500 text-rose-500' : 'text-slate-600'
+            }`}
+          />
+        </button>
       </div>
 
       <div className="p-4 flex-1 flex flex-col justify-between gap-3">

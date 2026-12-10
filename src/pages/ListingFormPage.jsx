@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Calendar, Star, Trash2, Upload } from 'lucide-react';
+import { Calendar, Sparkles, Star, Trash2, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { itemService } from '../services/itemService';
 import { useAuth } from '../hooks/useAuth';
@@ -34,13 +34,20 @@ export default function ListingFormPage() {
   const [blockReason, setBlockReason] = useState('');
   const [loading, setLoading] = useState(isEdit);
   const [uploading, setUploading] = useState(false);
+  const [priceSuggestion, setPriceSuggestion] = useState(null);
+  const [suggestingPrice, setSuggestingPrice] = useState(false);
 
   const {
     register,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(listingSchema) });
+
+  const selectedCategoryId = watch('categoryId');
+  const currentLocation = watch('location');
 
   useEffect(() => {
     itemService.getCategories().then(setCategories).catch(() => {});
@@ -153,6 +160,24 @@ export default function ListingFormPage() {
     }
   };
 
+  const handleSuggestPrice = async () => {
+    if (!selectedCategoryId) return;
+    setSuggestingPrice(true);
+    try {
+      const params = { categoryId: selectedCategoryId };
+      if (currentLocation?.trim()) params.location = currentLocation.trim();
+      const data = await itemService.getPriceSuggestion(params);
+      setPriceSuggestion(data);
+      if (data.sampleSize > 0 && data.suggestedPrice != null) {
+        setValue('pricePerDay', data.suggestedPrice, { shouldValidate: true, shouldDirty: true });
+      }
+    } catch {
+      toast.error('Could not fetch price suggestion');
+    } finally {
+      setSuggestingPrice(false);
+    }
+  };
+
   if (loading) return <PageLoader />;
 
   return (
@@ -198,14 +223,34 @@ export default function ListingFormPage() {
             )}
           </div>
 
-          <Input
-            label="Daily Price ($)"
-            type="number"
-            step="0.01"
-            placeholder="45.00"
-            error={errors.pricePerDay?.message}
-            {...register('pricePerDay')}
-          />
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label className="block text-sm font-semibold text-slate-700">Daily Price ($)</label>
+              <button
+                type="button"
+                disabled={!selectedCategoryId || suggestingPrice}
+                onClick={handleSuggestPrice}
+                className="inline-flex items-center gap-1 text-xs font-bold text-[#457300] hover:text-[#3B6600] disabled:text-slate-400 disabled:cursor-not-allowed cursor-pointer"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                {suggestingPrice ? 'Estimating...' : 'Suggest Price'}
+              </button>
+            </div>
+            <Input
+              type="number"
+              step="0.01"
+              placeholder="45.00"
+              error={errors.pricePerDay?.message}
+              {...register('pricePerDay')}
+            />
+            {priceSuggestion && (
+              <p className="mt-1 text-xs text-slate-500">
+                {priceSuggestion.sampleSize > 0
+                  ? `Market range: $${priceSuggestion.minPrice} – $${priceSuggestion.maxPrice} (based on ${priceSuggestion.sampleSize} listing${priceSuggestion.sampleSize === 1 ? '' : 's'})`
+                  : 'Not enough data yet'}
+              </p>
+            )}
+          </div>
 
           <Input
             label="Location"

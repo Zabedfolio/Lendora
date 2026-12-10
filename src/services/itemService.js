@@ -2,8 +2,10 @@ import api from './api';
 
 export const itemService = {
   getCategories: () => api.get('/categories').then((r) => r.data.data),
+  getPriceSuggestion: (params) => api.get('/items/price-suggestion', { params }).then((r) => r.data.data),
   listItems: (params) => api.get('/items', { params }).then((r) => r.data),
   getItem: (id) => api.get(`/items/${id}`).then((r) => r.data.data),
+  getSimilarItems: (id) => api.get(`/items/${id}/similar`).then((r) => r.data.data),
   getMyItems: () => api.get('/items/my').then((r) => r.data.data),
   createItem: (payload) => api.post('/items', payload).then((r) => r.data.data),
   updateItem: (id, payload) => api.put(`/items/${id}`, payload).then((r) => r.data.data),
