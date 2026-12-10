@@ -1,15 +1,22 @@
-import { Navigate, useLocation } from 'react-router-dom';
+'use client';
+
+import { useEffect } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '../hooks/useAuth';
 import { PageLoader } from '../components/ui/Spinner';
 
 export default function ProtectedRoute({ children }) {
   const { isAuthenticated, loading } = useAuth();
-  const location = useLocation();
+  const router = useRouter();
+  const pathname = usePathname();
 
-  if (loading) return <PageLoader />;
-  if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
-  }
+  useEffect(() => {
+    if (!loading && !isAuthenticated) {
+      const nextParam = pathname ? `?next=${encodeURIComponent(pathname)}` : '';
+      router.replace(`/login${nextParam}`);
+    }
+  }, [loading, isAuthenticated, pathname, router]);
 
+  if (loading || !isAuthenticated) return <PageLoader />;
   return children;
 }

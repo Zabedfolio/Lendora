@@ -1,3 +1,5 @@
+'use client';
+
 import { useState } from 'react'
 import { ChevronDown, HelpCircle, ArrowRight, ShieldCheck, Calendar, DollarSign, UserCheck } from 'lucide-react'
 

@@ -1,17 +1,27 @@
-import { Navigate, useLocation } from 'react-router-dom';
+'use client';
+
+import { useEffect } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '../hooks/useAuth';
 import { PageLoader } from '../components/ui/Spinner';
 
 export default function RoleBasedRoute({ allowedRoles = [], children }) {
   const { user, isAuthenticated, loading } = useAuth();
-  const location = useLocation();
+  const router = useRouter();
+  const pathname = usePathname();
 
-  if (loading) return <PageLoader />;
-  if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
-  }
-  if (!allowedRoles.includes(user.role)) {
-    return <Navigate to="/" replace />;
+  useEffect(() => {
+    if (loading) return;
+    if (!isAuthenticated) {
+      const nextParam = pathname ? `?next=${encodeURIComponent(pathname)}` : '';
+      router.replace(`/login${nextParam}`);
+    } else if (!allowedRoles.includes(user?.role)) {
+      router.replace('/');
+    }
+  }, [loading, isAuthenticated, user, allowedRoles, pathname, router]);
+
+  if (loading || !isAuthenticated || !allowedRoles.includes(user?.role)) {
+    return <PageLoader />;
   }
 
   return children;

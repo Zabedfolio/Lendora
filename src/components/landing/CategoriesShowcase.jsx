@@ -1,5 +1,7 @@
+'use client';
+
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import Link from 'next/link';
 import {
   Camera,
   Wrench,
@@ -141,7 +143,7 @@ export default function CategoriesShowcase() {
           </div>
 
           <Link
-            to="/browse"
+            href="/browse"
             className="inline-flex items-center gap-2 text-sm font-bold text-[#4D8000] hover:text-[#3B6600] group self-start md:self-auto shrink-0 transition-colors"
           >
             <span>View All {categories.length} Categories</span>
@@ -156,7 +158,7 @@ export default function CategoriesShowcase() {
             return (
               <Link
                 key={cat.id}
-                to={`/browse?category=${cat.slug}`}
+                href={`/browse?category=${cat.slug}`}
                 className="group bg-white rounded-2xl p-6 border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(15,23,42,0.04)] hover:shadow-[0_14px_30px_-6px_rgba(15,23,42,0.08),0_0_20px_rgba(125,207,0,0.14)] hover:border-[#7DCF00]/50 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between"
               >
                 <div>

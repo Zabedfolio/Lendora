@@ -1,5 +1,8 @@
+'use client';
+
 import { useState, useEffect } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import { Bell, LogOut, Menu, Shield, User, X } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { notificationService } from '../../services/notificationService';
@@ -9,8 +12,8 @@ export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const { user, isAuthenticated, logout } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
+  const router = useRouter();
+  const pathname = usePathname();
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 10);
@@ -25,11 +28,11 @@ export default function Navbar() {
       return;
     }
     notificationService.getUnreadCount().then(setUnreadCount).catch(() => {});
-  }, [isAuthenticated, location.pathname]);
+  }, [isAuthenticated, pathname]);
 
   const handleLogout = async () => {
     await logout();
-    navigate('/');
+    router.push('/');
   };
 
   return (
@@ -41,7 +44,7 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
           <div className="flex items-center gap-8 lg:gap-10">
-            <Link to="/" className="flex items-center gap-2.5 shrink-0 group focus:outline-none">
+            <Link href="/" className="flex items-center gap-2.5 shrink-0 group focus:outline-none">
               <img
                 src="/Lendora-icon.png"
                 alt="Lendora"
@@ -51,28 +54,28 @@ export default function Navbar() {
             </Link>
 
             <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-500">
-              <Link to="/browse" className="hover:text-slate-900 transition-colors whitespace-nowrap">
+              <Link href="/browse" className="hover:text-slate-900 transition-colors whitespace-nowrap">
                 Explore Gear
               </Link>
               {isAuthenticated && (
                 <>
-                  <Link to="/my-bookings" className="hover:text-slate-900 transition-colors whitespace-nowrap">
+                  <Link href="/my-bookings" className="hover:text-slate-900 transition-colors whitespace-nowrap">
                     My Bookings
                   </Link>
-                  <Link to="/my-listings" className="hover:text-slate-900 transition-colors whitespace-nowrap">
+                  <Link href="/my-listings" className="hover:text-slate-900 transition-colors whitespace-nowrap">
                     My Listings
                   </Link>
-                  <Link to="/saved" className="hover:text-slate-900 transition-colors whitespace-nowrap">
+                  <Link href="/saved" className="hover:text-slate-900 transition-colors whitespace-nowrap">
                     Saved
                   </Link>
                   {(user?.role === 'lister' || user?.role === 'admin') && (
-                    <Link to="/lister/dashboard" className="hover:text-slate-900 transition-colors whitespace-nowrap">
+                    <Link href="/lister/dashboard" className="hover:text-slate-900 transition-colors whitespace-nowrap">
                       Lister Stats
                     </Link>
                   )}
                   {user?.role === 'admin' && (
                     <Link
-                      to="/admin"
+                      href="/admin"
                       className="inline-flex items-center gap-1 text-slate-900 font-bold hover:text-[#457300] whitespace-nowrap"
                     >
                       <Shield className="w-3.5 h-3.5" /> Admin
@@ -81,7 +84,7 @@ export default function Navbar() {
                 </>
               )}
               {!isAuthenticated && (
-                <Link to="/about" className="hover:text-slate-900 transition-colors whitespace-nowrap">
+                <Link href="/about" className="hover:text-slate-900 transition-colors whitespace-nowrap">
                   About
                 </Link>
               )}
@@ -90,7 +93,7 @@ export default function Navbar() {
 
           <div className="hidden md:flex items-center gap-3 shrink-0">
             <Link
-              to="/listings/new"
+              href="/listings/new"
               className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-bold text-[#457300] bg-[#F2FCE2] hover:bg-[#E5F9C9] border border-[#7DCF00]/40 rounded-xl transition-all whitespace-nowrap shrink-0"
             >
               <span>List Your Gear</span>
@@ -104,7 +107,7 @@ export default function Navbar() {
             {isAuthenticated ? (
               <div className="flex items-center gap-2">
                 <Link
-                  to="/notifications"
+                  href="/notifications"
                   aria-label="Notifications"
                   className="relative p-2 rounded-xl text-slate-600 hover:bg-slate-100 transition-colors"
                 >
@@ -117,7 +120,7 @@ export default function Navbar() {
                 </Link>
 
                 <Link
-                  to="/profile"
+                  href="/profile"
                   className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800"
                 >
                   <User className="w-3.5 h-3.5" />
@@ -136,13 +139,13 @@ export default function Navbar() {
             ) : (
               <>
                 <Link
-                  to="/login"
+                  href="/login"
                   className="text-sm font-semibold text-slate-700 hover:text-slate-950 transition-colors whitespace-nowrap px-2"
                 >
                   Sign In
                 </Link>
                 <Link
-                  to="/browse"
+                  href="/browse"
                   className="btn-primary-glow px-4 sm:px-5 py-2 rounded-xl text-sm font-bold text-slate-950 tracking-tight whitespace-nowrap inline-flex items-center justify-center"
                 >
                   Rent Now
@@ -153,7 +156,7 @@ export default function Navbar() {
 
           <div className="flex md:hidden items-center gap-2">
             {isAuthenticated && (
-              <Link to="/notifications" className="relative p-2 text-slate-600">
+              <Link href="/notifications" className="relative p-2 text-slate-600">
                 <Bell className="w-5 h-5" />
                 {unreadCount > 0 && (
                   <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#7DCF00]" />
@@ -174,34 +177,34 @@ export default function Navbar() {
 
       {mobileMenuOpen && (
         <div className="md:hidden bg-white border-t border-slate-100 px-4 py-4 space-y-2">
-          <Link to="/browse" className="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-50">
+          <Link href="/browse" className="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-50">
             Explore Gear
           </Link>
-          <Link to="/listings/new" className="block px-3 py-2 rounded-xl text-sm font-bold text-[#457300] bg-[#F2FCE2]">
+          <Link href="/listings/new" className="block px-3 py-2 rounded-xl text-sm font-bold text-[#457300] bg-[#F2FCE2]">
             List Your Gear
           </Link>
           {isAuthenticated ? (
             <>
-              <Link to="/my-bookings" className="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700">
+              <Link href="/my-bookings" className="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700">
                 My Bookings
               </Link>
-              <Link to="/my-listings" className="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700">
+              <Link href="/my-listings" className="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700">
                 My Listings
               </Link>
-              <Link to="/saved" className="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700">
+              <Link href="/saved" className="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700">
                 Saved
               </Link>
               {(user?.role === 'lister' || user?.role === 'admin') && (
-                <Link to="/lister/dashboard" className="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700">
+                <Link href="/lister/dashboard" className="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700">
                   Lister Dashboard
                 </Link>
               )}
               {user?.role === 'admin' && (
-                <Link to="/admin" className="block px-3 py-2 rounded-xl text-sm font-bold text-slate-900">
+                <Link href="/admin" className="block px-3 py-2 rounded-xl text-sm font-bold text-slate-900">
                   Admin Dashboard
                 </Link>
               )}
-              <Link to="/profile" className="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700">
+              <Link href="/profile" className="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700">
                 Profile ({user?.name})
               </Link>
               <button
@@ -214,10 +217,10 @@ export default function Navbar() {
             </>
           ) : (
             <>
-              <Link to="/login" className="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700">
+              <Link href="/login" className="block px-3 py-2 rounded-xl text-sm font-semibold text-slate-700">
                 Sign In
               </Link>
-              <Link to="/register" className="block px-3 py-2 rounded-xl text-sm font-bold text-slate-950 bg-[#7DCF00] text-center">
+              <Link href="/register" className="block px-3 py-2 rounded-xl text-sm font-bold text-slate-950 bg-[#7DCF00] text-center">
                 Create Account
               </Link>
             </>
