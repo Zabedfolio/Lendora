@@ -1,183 +1,169 @@
-# 🌿 Lendora — Peer-to-Peer Rental Marketplace
+# Lendora — Peer-to-Peer Rental Marketplace
 
-> **Own the experience, not the price tag.**  
-> Lendora is a full-featured peer-to-peer rental marketplace built on the **PERN stack** (PostgreSQL, Express.js, React, Node.js). Everyday users can list high-value items they own (cinema cameras, power tools, party gear, drones, camping equipment, and fashion) and rent them out to verified community members for flexible date ranges instead of buying retail.
+**Live Application:** https://lendora.zabedmahmud.com/  
+**API Base URL:** https://lendora-server.zabedmahmud.com/api/v1
 
----
-
-## 📸 Overview & Value Proposition
-
-Traditional e-commerce is built for one-time purchases, leaving expensive gear sitting idle in closets for 95% of the year. **Lendora** transforms idle gear into passive income while giving renters access to pro equipment at a fraction of the cost.
-
-### 🌟 Key Differentiators
-- **Rental by Date Range, Not Sale:** Bookings operate on inclusive start and end dates with real-time rate calculations.
-- **Deterministic Availability Engine:** Prevents double-bookings with PostgreSQL row locking (`SELECT ... FOR UPDATE`) and inclusive date overlap validation.
-- **Role Progression (Renter ➔ Lister ➔ Admin):** Any authenticated user can rent; creating their first listing automatically promotes them to **Lister** (dual guest/host capability).
-- **Booking State Machine:** Strict transitions (`pending` → `confirmed` → `ongoing` → `completed` / `rejected` / `cancelled`).
-- **Trust & Reputation Layer:** Reviews and 1–5 star ratings are unlocked strictly after a booking reaches `completed` status.
-- **Modern Light UI:** Styled in crisp light mode with an electric lime theme (`#7DCF00`), custom lighting spread glow effects, and modern typography (`Plus Jakarta Sans`).
+Lendora is a full-stack peer-to-peer (P2P) rental marketplace built on the **PERN** stack (**PostgreSQL, Express.js, Next.js/React, Node.js**). Users can list idle equipment (cinema cameras, power tools, audio gear, drones, outdoor equipment, fashion, and musical instruments) and rent from verified community members over inclusive date ranges.
 
 ---
 
-## 🛠️ Technology Stack
+## Key Capabilities
+
+- **Inclusive Date-Range Rentals:** Server-authoritative pricing computes `total_days = (end_date - start_date) + 1` with a transparent 5% platform service fee.
+- **Deterministic Availability Engine:** Prevents double-bookings using inclusive interval overlap checks (`existing.start_date <= requested.end_date AND existing.end_date >= requested.start_date`) and PostgreSQL row-level locking (`SELECT ... FOR UPDATE`) on booking confirmation.
+- **Booking Lifecycle State Machine:** Enforces valid transitions across `pending`, `confirmed`, `ongoing`, `completed`, `rejected`, and `cancelled`, with lazy `confirmed -> ongoing` progression and automatic rejection of competing pending requests.
+- **Progressive Role-Based Access Control (RBAC):** Three roles (`renter`, `lister`, `admin`). Any authenticated user can rent; publishing a first listing automatically promotes a `renter` to `lister` inside a database transaction.
+- **Dual-Layer Authentication:** Combines **Better Auth** (PostgreSQL session + `jwt()` plugin) with **Express JWT** (`accessToken` stored in memory + rotating SHA-256 `httpOnly` refresh tokens and proactive background auto-refresh).
+- **Discovery, Trust & Dashboards:** Full-text search and date-availability filtering, smart daily price suggestions, similar gear recommendations, saved wishlist (`/saved`), verified completed-booking reviews, in-app notifications, dispute resolution, Lister earnings dashboard (`/lister/dashboard`), and Admin control center (`/admin`).
+
+---
+
+## Technology Stack
 
 | Layer | Technologies |
-|---|---|
-| **Frontend** | React 19 (Vite), JavaScript (ESM), Tailwind CSS v4, Lucide React, React Hook Form, Zod |
-| **Backend** | Node.js (v20+), Express.js (v4/v5), `pg` (node-postgres), CORS, Helmet, Morgan |
-| **Database** | PostgreSQL 15+ (Raw parameterized SQL, ACID transactions, B-Tree & GIN indexes) |
-| **Authentication** | Custom JWT (Short-lived access tokens + HTTP-only rotating refresh tokens with SHA-256 hash storage), bcrypt |
-| **File Storage** | Multer local storage / Cloudinary-ready CDN architecture |
+| :--- | :--- |
+| **Frontend** | Next.js 16 (App Router, Turbopack), React 19, Tailwind CSS v4, Axios, React Hook Form, Zod, `react-datepicker`, `date-fns`, `react-hot-toast`, Lucide React |
+| **Backend** | Node.js 24 (ESM), Express 5, Drizzle ORM, `pg` (`node-postgres`), Multer, Helmet, CORS, Compression, Morgan, `express-rate-limit`, `express-validator` |
+| **Database** | PostgreSQL 15+ (Supabase Transaction Pooler), 12 Lendora tables + Better Auth tables (`user`, `session`, `account`, `verification`, `jwks`) |
+| **Authentication** | Better Auth (`better-auth` + JWT/JWKS) + `jsonwebtoken` + `bcrypt` (12 salt rounds) |
+| **Deployment** | Vercel (Next.js Frontend & Serverless Express API) + Supabase (Managed PostgreSQL) |
 
 ---
 
-## 📐 Architecture & Repository Layout
+## Repository Structure
 
-```
-lendora/
-├── AGENTS.md                  # Comprehensive engineering build specification
-├── implementation_plan.md     # Landing page & component roadmap
-├── README.md                  # Project overview & setup guide
-├── frontend/                  # React 19 + Vite frontend application
-│   ├── index.html             # App entry, Plus Jakarta Sans font, 1:1 favicon
-│   ├── vite.config.js         # Vite configuration with Tailwind CSS plugin
-│   ├── package.json           # Dependencies: react, tailwindcss, lucide-react, zod...
-│   ├── public/
-│   │   ├── Lendora-icon.png   # 1:1 theme green squircle brand mark
-│   │   ├── favicon.svg        # Scalable vector favicon
-│   │   └── Lendora-logo.png   # Original transparent logo
+```text
+Lendora/
+├── frontend/                  # Next.js 16 App Router application
+│   ├── next.config.mjs        # /api/v1 and /uploads rewrites for local dev
+│   ├── postcss.config.mjs     # Tailwind CSS v4 PostCSS plugin
 │   └── src/
-│       ├── main.jsx           # React DOM root mounting
-│       ├── App.jsx            # Main app shell & landing page container
-│       ├── index.css          # Design system tokens, @theme, .btn-primary-glow
-│       ├── components/
-│       │   ├── common/
-│       │   │   ├── Navbar.jsx # Minimalist light-mode navigation & brand header
-│       │   │   └── Footer.jsx # Multi-column directory & newsletter footer
-│       │   └── landing/
-│       │       ├── Hero.jsx            # Value proposition, kicker badge & live metrics
-│       │       ├── RentalSearchBar.jsx # Seamless multi-field rental query bar
-│       │       ├── Categories.jsx      # 8 equipment rental categories
-│       │       ├── FeaturedGear.jsx    # Trending items with daily rates & ratings
-│       │       ├── HowItWorks.jsx      # 3-step rental journey
-│       │       ├── TrustSecurity.jsx   # Protection guarantee & deposit safety
-│       │       └── ListerCTA.jsx       # Lister monetization calculator banner
-│       ├── hooks/             # Custom React hooks
-│       ├── pages/             # Route views
-│       ├── services/          # API client services (Axios / Fetch)
-│       └── utils/             # Date helpers, pricing formulas & currency formatters
-└── server/                    # Express REST API & Database migrations (Phase 2)
-    ├── package.json
-    ├── db/
-    │   ├── migrations/        # 001_init.sql (DDL schema)
-    │   └── seed.js            # Sample data (categories, users, items, bookings)
-    └── src/
-        ├── app.js             # Express app setup & middleware
-        ├── server.js          # HTTP server listener
-        ├── controllers/       # HTTP route handlers
-        ├── services/          # Business logic & SQL queries
-        └── middleware/        # JWT auth, role validation, error handling
+│       ├── app/               # App Router pages & /api/auth/[...all] handler
+│       ├── views/             # Client views (Browse, ItemDetail, Checkout, Dashboards)
+│       ├── components/        # Landing, listings, booking, dashboard, and UI primitives
+│       ├── context/           # AuthContext (Better Auth + JWT auto-refresh)
+│       ├── lib/               # auth.js & auth-client.js (Better Auth)
+│       ├── routes/            # ProtectedRoute & RoleBasedRoute guards
+│       ├── services/          # Axios instance & per-resource API modules
+│       └── utils/             # Pricing preview & formatting helpers
+├── backend/                   # Express 5 REST API
+│   ├── drizzle.config.js      # Drizzle Kit configuration
+│   ├── tests/                 # node:test unit tests (availability & state machine)
+│   └── src/
+│       ├── app.js             # Express middleware, CORS, Helmet, static /uploads, routes
+│       ├── index.js           # Server entry (local listen + Vercel serverless export)
+│       ├── config/            # env.js (deterministic serverless secrets & /tmp uploads)
+│       ├── db/                # Drizzle schema, pool connection, migrations, seed.js
+│       ├── controllers/       # HTTP request/response handlers
+│       ├── services/          # Business logic (availability, bookings, items, auth)
+│       ├── middleware/        # verifyToken, requireRole, upload, rateLimit, validate
+│       ├── routes/            # /api/v1/* route definitions
+│       └── utils/             # ApiError, asyncHandler, pricing, JWT token helpers
+└── docs/
+    ├── lendora.postman_collection.json
+    ├── Lendora_Project_Report.md
+    └── QA.md
 ```
 
 ---
 
-## ⚡ Core Business Rules & Pricing Engine
-
-### 1. Authoritative Pricing Formula
-Calculated **authoritatively on the server** (client only shows live previews):
-```
-total_days  = (end_date - start_date) + 1          // inclusive dates
-subtotal    = total_days * item.price_per_day
-service_fee = round(subtotal * 0.05, 2)            // 5% platform service fee
-total_price = subtotal + service_fee
-```
-
-### 2. Overlap & Anti-Double-Booking Formula
-Two date ranges overlap if and only if:
-```sql
-existing.start_date <= requested.end_date AND existing.end_date >= requested.start_date
-```
-An item is strictly **unavailable** if any overlapping reservation exists with status `confirmed` or `ongoing`, or an active row in `availability_blocks`. Pending requests do not lock dates until accepted by the owner.
-
-### 3. Booking State Machine
-
-```
-              ┌───────────┐
-              │  PENDING  │
-              └─────┬─────┘
-         ┌──────────┴──────────┐
-         ▼                     ▼
-   ┌───────────┐         ┌───────────┐
-   │ CONFIRMED │         │ REJECTED  │
-   └─────┬─────┘         └───────────┘
-         │
-   ┌─────┴─────┐
-   ▼           ▼
-┌─────────┐ ┌───────────┐
-│ ONGOING │ │ CANCELLED │
-└────┬────┘ └───────────┘
-     ▼
-┌───────────┐
-│ COMPLETED │ ──▶ [ Review Allowed ]
-└───────────┘
-```
-
----
-
-## 🚀 Getting Started Locally
+## Local Setup & Installation
 
 ### Prerequisites
-- **Node.js** v20.x or higher
-- **npm** v10.x or higher
-- **PostgreSQL** v15+ (for backend integration)
+- Node.js `v20+` (tested on `v24.13.0`)
+- PostgreSQL database (local or Supabase)
+
+### 1. Backend Setup (`backend/`)
+```bash
+cd backend
+npm install
+cp .env.example .env
+```
+
+Update `backend/.env` with your PostgreSQL `DATABASE_URL`:
+```env
+PORT=5000
+NODE_ENV=development
+DATABASE_URL=postgresql://postgres:[YOUR-PASSWORD]@db.[YOUR-PROJECT-REF].supabase.co:5432/postgres
+CLIENT_ORIGIN=http://localhost:3000
+JWT_ACCESS_EXPIRES=15m
+JWT_REFRESH_EXPIRES_DAYS=7
+BCRYPT_ROUNDS=12
+SERVICE_FEE_PERCENT=5
+UPLOAD_DIR=uploads
+MAX_UPLOAD_MB=5
+```
+
+Push the Drizzle schema and seed demo data:
+```bash
+npm run db:push
+npm run seed
+npm run dev
+```
+The API will be available at `http://localhost:5000/api/v1`.
+
+### 2. Frontend Setup (`frontend/`)
+```bash
+cd frontend
+npm install
+cp .env.example .env
+```
+
+Update `frontend/.env`:
+```env
+NEXT_PUBLIC_API_URL=http://localhost:5000/api/v1
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+BETTER_AUTH_SECRET=replace_with_random_secret
+BETTER_AUTH_URL=http://localhost:3000
+DATABASE_URL=postgresql://postgres:[YOUR-PASSWORD]@db.[YOUR-PROJECT-REF].supabase.co:5432/postgres
+```
+
+Run Better Auth migrations (if setting up a fresh database) and start Next.js:
+```bash
+npx auth@latest migrate --yes
+npm run dev
+```
+The application will be available at `http://localhost:3000`.
 
 ---
 
-### Frontend Setup
+## Seeded Demo Accounts
 
-1. **Navigate to the frontend directory:**
-   ```bash
-   cd frontend
-   ```
-
-2. **Install project dependencies:**
-   ```bash
-   npm install
-   ```
-
-3. **Start the local development server:**
-   ```bash
-   npm run dev
-   ```
-   Open [http://localhost:5173](http://localhost:5173) in your browser.
-
-4. **Build production bundle:**
-   ```bash
-   npm run build
-   ```
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| **Admin** | `admin@lendora.test` | `Admin@12345` |
+| **Lister** | `aria@lendora.test` | `Lendora@123` |
+| **Renter** | `noah@lendora.test` | `Lendora@123` |
 
 ---
 
-## 🎨 Design System Tokens
+## API Overview (`/api/v1`)
 
-- **Theme Color:** `#7DCF00` (Electric Lime)
-- **Hover / Contrast Green:** `#6EB800` & `#457300`
-- **Backgrounds:** Clean Light Canvas (`#FAFCF8`), Pure White (`#FFFFFF`), Soft Green Tint (`#F2FCE2`)
-- **Typography:** `Plus Jakarta Sans` via Google Fonts
-- **Lighting Glow Spread:** `.btn-primary-glow` custom CSS utility with radiant lime shadow spread and shimmer animation
-- **Icons:** Minimalist vector line icons via `lucide-react`
-
----
-
-## 🔒 Security & Best Practices
-
-- **Zero SQL Injections:** 100% parameterized queries (`$1, $2, ...`) without raw string concatenation.
-- **Token Security:** JWT access token stored in memory; refresh token stored hashed (SHA-256) and transmitted via `httpOnly`, `SameSite=Lax` cookies.
-- **Soft Deletes:** Listings with historical bookings are flagged `removed` rather than purged to preserve financial and audit records.
-- **Atomic Operations:** Confirmation transitions execute inside PostgreSQL transactions with row-level locks (`FOR UPDATE`).
+| Group | Endpoints |
+| :--- | :--- |
+| **Health** | `GET /health` |
+| **Auth** | `POST /auth/register`, `POST /auth/login`, `POST /auth/better-auth-exchange`, `POST /auth/refresh-token`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/forgot-password`, `POST /auth/reset-password`, `PATCH /auth/change-password` |
+| **Users** | `GET /users/:id`, `PUT /users/:id`, `GET /users` (Admin), `PATCH /users/:id/role` (Admin), `PATCH /users/:id/status` (Admin), `DELETE /users/:id` (Admin) |
+| **Categories** | `GET /categories`, `POST /categories` (Admin), `PUT /categories/:id` (Admin), `DELETE /categories/:id` (Admin) |
+| **Items** | `GET /items`, `GET /items/price-suggestion`, `GET /items/my`, `GET /items/:id`, `GET /items/:id/similar`, `GET /items/:id/availability`, `GET /items/:id/reviews`, `POST /items`, `PUT /items/:id`, `DELETE /items/:id`, `POST /items/:id/images`, `DELETE /items/:id/images/:imageId`, `PATCH /items/:id/images/:imageId/primary`, `POST /items/:id/blocks`, `DELETE /items/:id/blocks/:blockId` |
+| **Bookings** | `POST /bookings`, `GET /bookings/my`, `GET /bookings/received`, `GET /bookings/:id`, `PATCH /bookings/:id/status` |
+| **Reviews & Saved** | `POST /reviews`, `GET /saved`, `POST /saved/:itemId` |
+| **Notifications** | `GET /notifications`, `GET /notifications/unread-count`, `PATCH /notifications/:id/read`, `PATCH /notifications/read-all` |
+| **Disputes & Dashboards** | `POST /disputes`, `GET /lister/stats`, `GET /admin/stats`, `GET /admin/disputes`, `PATCH /admin/disputes/:id`, `GET /admin/listings`, `PATCH /admin/listings/:id/moderate` |
 
 ---
 
-## 📄 License
+## Verification & Testing
 
-This project is developed for educational and demonstration purposes. All rights reserved.
+```bash
+# Backend unit tests (availability overlap, pricing, booking state machine)
+cd backend && npm test
+
+# Frontend lint & production build
+cd frontend && npm run lint && npm run build
+```
+
+Additional documentation:
+- Postman collection: [docs/lendora.postman_collection.json](file:///Users/zabedmahmud/Documents/Projects/Lendora/docs/lendora.postman_collection.json)
+- Manual QA walkthrough: [docs/QA.md](file:///Users/zabedmahmud/Documents/Projects/Lendora/docs/QA.md)
+- Technical project report: [docs/Lendora_Project_Report.md](file:///Users/zabedmahmud/Documents/Projects/Lendora/docs/Lendora_Project_Report.md)
