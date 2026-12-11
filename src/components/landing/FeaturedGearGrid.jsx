@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react'
+import { useState } from 'react';
+import Link from 'next/link';
 import {
   Star,
   ShieldCheck,
@@ -268,13 +269,13 @@ export default function FeaturedGearGrid() {
                   </div>
                 </div>
 
-                <a
-                  href="/items"
+                <Link
+                  href={`/items/${item.id}`}
                   className="btn-primary-glow px-4 py-2 rounded-xl text-xs font-bold text-slate-950 inline-flex items-center gap-1.5"
                 >
                   <span>Check Dates</span>
                   <ArrowRight className="w-3.5 h-3.5 stroke-[2.5]" />
-                </a>
+                </Link>
               </div>
             </div>
           ))}
@@ -282,13 +283,13 @@ export default function FeaturedGearGrid() {
 
         {/* View All Inventory Button */}
         <div className="mt-14 text-center">
-          <a
-            href="/items"
+          <Link
+            href="/browse"
             className="inline-flex items-center gap-2.5 px-8 py-3.5 rounded-xl border border-slate-300/80 hover:border-[#7DCF00] bg-white hover:bg-slate-50 text-sm font-bold text-slate-800 transition-all shadow-xs hover:shadow-md"
           >
             <span>Explore All 5,400+ Equipment Listings</span>
             <ArrowRight className="w-4 h-4 text-[#68B000]" />
-          </a>
+          </Link>
         </div>
       </div>
     </section>
