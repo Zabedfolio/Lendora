@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useEffect, useRef, useState } from 'react';
+import { authClient } from '../lib/auth-client';
 import { authService } from '../services/authService';
 import { setAccessToken, setOnLogout } from '../services/api';
 
@@ -42,7 +43,6 @@ export function AuthProvider({ children }) {
       const expMs = decodeJwtExpMs(token);
       if (!expMs) return;
 
-      // Refresh 60 seconds before expiry (minimum 5s delay)
       const refreshInMs = Math.max(5000, expMs - Date.now() - 60_000);
       refreshTimerRef.current = setTimeout(async () => {
         try {
@@ -63,7 +63,7 @@ export function AuthProvider({ children }) {
     return () => clearRefreshTimer();
   }, [clearSession, clearRefreshTimer]);
 
-  // Silent session restore on app mount
+  // Silent session restore on app mount (Express refresh cookie or Better Auth JWT)
   useEffect(() => {
     let mounted = true;
     async function restoreSession() {
@@ -74,6 +74,19 @@ export function AuthProvider({ children }) {
         setUser(data.user);
         scheduleAutoRefresh(data.accessToken);
       } catch {
+        try {
+          const { data: tokenData } = await authClient.token();
+          if (tokenData?.token) {
+            const exchanged = await authService.betterAuthExchange(tokenData.token);
+            if (!mounted) return;
+            setAccessToken(exchanged.accessToken);
+            setUser(exchanged.user);
+            scheduleAutoRefresh(exchanged.accessToken);
+            return;
+          }
+        } catch {
+          // No active Better Auth session either
+        }
         if (mounted) clearSession();
       } finally {
         if (mounted) setLoading(false);
@@ -86,8 +99,22 @@ export function AuthProvider({ children }) {
   }, [clearSession, scheduleAutoRefresh]);
 
   const login = useCallback(
-    async (credentials) => {
-      const data = await authService.login(credentials);
+    async ({ email, password }) => {
+      // 1. Try Better Auth sign-in first
+      const { error } = await authClient.signIn.email({ email, password });
+      if (!error) {
+        const { data: tokenData, error: tokenErr } = await authClient.token();
+        if (!tokenErr && tokenData?.token) {
+          const exchanged = await authService.betterAuthExchange(tokenData.token);
+          setAccessToken(exchanged.accessToken);
+          setUser(exchanged.user);
+          scheduleAutoRefresh(exchanged.accessToken);
+          return exchanged.user;
+        }
+      }
+
+      // 2. Fallback to Express JWT login for pre-seeded accounts
+      const data = await authService.login({ email, password });
       setAccessToken(data.accessToken);
       setUser(data.user);
       scheduleAutoRefresh(data.accessToken);
@@ -97,21 +124,31 @@ export function AuthProvider({ children }) {
   );
 
   const register = useCallback(
-    async (payload) => {
-      const data = await authService.register(payload);
-      setAccessToken(data.accessToken);
-      setUser(data.user);
-      scheduleAutoRefresh(data.accessToken);
-      return data.user;
+    async ({ name, email, password }) => {
+      // Sign up with Better Auth
+      const { error } = await authClient.signUp.email({ name, email, password });
+      if (error) {
+        throw new Error(error.message || 'Registration failed');
+      }
+
+      // Issue Better Auth JWT and exchange for Express JWT
+      const { data: tokenData, error: tokenErr } = await authClient.token();
+      if (tokenErr || !tokenData?.token) {
+        throw new Error(tokenErr?.message || 'Failed to issue Better Auth JWT');
+      }
+
+      const exchanged = await authService.betterAuthExchange(tokenData.token);
+      setAccessToken(exchanged.accessToken);
+      setUser(exchanged.user);
+      scheduleAutoRefresh(exchanged.accessToken);
+      return exchanged.user;
     },
     [scheduleAutoRefresh]
   );
 
   const logout = useCallback(async () => {
     try {
-      await authService.logout();
-    } catch {
-      // Ignore network errors on logout
+      await Promise.allSettled([authClient.signOut(), authService.logout()]);
     } finally {
       clearSession();
     }
