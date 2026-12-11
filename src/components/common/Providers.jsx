@@ -13,7 +13,7 @@ export default function Providers({ children }) {
         <main className="flex-1 flex flex-col">{children}</main>
         <Footer />
       </div>
-      <Toaster position="top-right" />
+      <Toaster position="bottom-right" />
     </AuthProvider>
   );
 }
