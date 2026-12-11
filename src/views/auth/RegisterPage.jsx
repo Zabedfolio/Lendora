@@ -35,7 +35,7 @@ export default function RegisterPage() {
       toast.success('Account created! Welcome to Lendora.');
       router.replace('/browse');
     } catch (err) {
-      toast.error(err.response?.data?.error?.message || 'Registration failed');
+      toast.error(err.response?.data?.error?.message || err.message || 'Registration failed');
     }
   };
 
